@@ -20,6 +20,51 @@
             position: relative;
         }
 
+        /* --- Start Overlay Styles --- */
+        #start-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(26, 10, 46, 0.95);
+            backdrop-filter: blur(10px);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: opacity 1s ease, visibility 1s ease;
+        }
+
+        .tap-text {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            color: #ffd700;
+            animation: pulse 1.5s infinite;
+            text-align: center;
+        }
+
+        .tap-icon {
+            font-size: 3rem;
+            margin-top: 1rem;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; transform: scale(0.95); }
+            50% { opacity: 1; transform: scale(1.05); }
+            100% { opacity: 0.6; transform: scale(0.95); }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-20px); }
+            60% { transform: translateY(-10px); }
+        }
+        /* --- End Overlay Styles --- */
+
         /* Floating particles */
         .particle {
             position: fixed;
@@ -322,6 +367,12 @@
     </style>
 </head>
 <body>
+
+    <div id="start-overlay" onclick="startExperience()">
+        <div class="tap-text">A Special Message for You<br>Tap Anywhere to Open</div>
+        <div class="tap-icon">✨</div>
+    </div>
+
     <div class="stars" id="stars"></div>
 
     <div class="lantern" style="top: 10%; left: 5%; animation-delay: 0s;">🏮</div>
@@ -331,7 +382,7 @@
 
     <div class="moon">🌙</div>
 
-    <audio id="bgMusic" autoplay loop style="display: none;">
+    <audio id="bgMusic" loop style="display: none;">
         <source src="eid_song.mp3" type="audio/mpeg">
     </audio>
 
@@ -399,6 +450,22 @@
     </div>
 
     <script>
+        const bgAudio = document.getElementById('bgMusic');
+        bgAudio.volume = 0.6;
+
+        // Function triggered when the user taps the overlay screen
+        function startExperience() {
+            // Play the background music
+            bgAudio.play().catch(e => console.log("Audio play failed:", e));
+            
+            // Hide the overlay screen smoothly
+            const overlay = document.getElementById('start-overlay');
+            overlay.style.opacity = '0';
+            setTimeout(() => {
+                overlay.style.visibility = 'hidden';
+            }, 1000);
+        }
+
         // Generate random stars
         const starsContainer = document.getElementById('stars');
         for (let i = 0; i < 80; i++) {
@@ -412,7 +479,7 @@
             starsContainer.appendChild(star);
         }
 
-        // Generate floating particles (hearts, stars, moons)
+        // Generate floating particles
         const particles = ['✨', '💫', '🌟', '💖', '💛', '🌙', '☪️'];
         function createParticle() {
             const particle = document.createElement('div');
@@ -430,25 +497,6 @@
         setInterval(createParticle, 1500);
         for (let i = 0; i < 5; i++) setTimeout(createParticle, i * 500);
 
-        // Auto-play audio workaround for browsers that block autoplay
-        const bgAudio = document.getElementById('bgMusic');
-        bgAudio.volume = 0.6;
-
-        function tryPlayAudio() {
-            bgAudio.play().catch(() => {
-                // If autoplay is blocked, try on first interaction
-                document.addEventListener('click', () => {
-                    bgAudio.play().catch(() => {});
-                }, { once: true });
-                document.addEventListener('touchstart', () => {
-                    bgAudio.play().catch(() => {});
-                }, { once: true });
-            });
-        }
-
-        tryPlayAudio();
-        setTimeout(tryPlayAudio, 1000);
-
         // Logic for the 3 new songs
         function toggleSong(songId, btnElement) {
             const songToPlay = document.getElementById(songId);
@@ -456,32 +504,26 @@
             const allSongs = ['song1', 'song2', 'song3'];
 
             if (songToPlay.paused) {
-                // Pause any other custom songs that might be playing
+                // Pause any other custom songs
                 allSongs.forEach(id => {
                     if (id !== songId) {
                         document.getElementById(id).pause();
                     }
                 });
                 
-                // Reset all buttons to the play icon
                 allPlayBtns.forEach(btn => btn.textContent = '▶');
 
-                // Play the chosen song and update its icon to pause
                 songToPlay.play();
                 btnElement.textContent = '⏸';
                 
-                // Lower background music volume so the new song can be heard clearly
+                // Lower bg music
                 bgAudio.volume = 0.15;
             } else {
-                // Pause the current song
                 songToPlay.pause();
                 btnElement.textContent = '▶';
-                
-                // Bring background music volume back to normal
                 bgAudio.volume = 0.6;
             }
 
-            // Bring volume back up automatically when the custom song ends
             songToPlay.onended = () => {
                 btnElement.textContent = '▶';
                 bgAudio.volume = 0.6;
@@ -490,3 +532,4 @@
     </script>
 </body>
 </html>
+
